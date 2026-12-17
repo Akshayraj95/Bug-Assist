@@ -8,9 +8,9 @@ workers_dev = true
 [vars]
 # Public https address of this Worker (no trailing slash), e.g. https://rbug-oauth.<your-subdomain>.workers.dev
 # The Atlassian app's callback URL must be <PUBLIC_URL>/oauth/atlassian/callback
-PUBLIC_URL = ""
+PUBLIC_URL = "https://rbug-oauth.rbug-assist-oauth-token-service.workers.dev"
 # From developer.atlassian.com → your OAuth 2.0 (3LO) app → Settings (the client id is not secret)
-ATLASSIAN_CLIENT_ID = ""
+ATLASSIAN_CLIENT_ID = "uQtiMzgDwyTXxfR87Qd8EATaevdRcNHd"
 # Optional: comma-separated Chrome extension ids allowed to sign in. Empty = any extension id.
 ALLOWED_EXTENSION_IDS = ""
 # Optional: ATLASSIAN_SCOPES = "read:jira-work write:jira-work read:jira-user offline_access"
