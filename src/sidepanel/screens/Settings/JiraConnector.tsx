@@ -9,8 +9,13 @@ import type { JiraSite } from '@/shared/messages';
 import type { Settings } from '@/shared/types';
 import { StatusText, type Status } from './General';
 
-/** Optional build-time default: VITE_OAUTH_SERVER=https://… pnpm build */
-const DEFAULT_SERVER = (import.meta.env.VITE_OAUTH_SERVER as string | undefined) ?? '';
+/** The team's token service (server/oauth-token-service on Cloudflare). Override at build time with
+ *  VITE_OAUTH_SERVER=https://… pnpm build */
+const DEFAULT_SERVER =
+  (import.meta.env.VITE_OAUTH_SERVER as string | undefined) ||
+  'https://rbug-oauth.rbug-assist-oauth-token-service.workers.dev';
+
+const sameServer = (a: string, b: string) => a.trim().replace(/\/+$/, '') === b.trim().replace(/\/+$/, '');
 
 export function JiraConnector({
   s,
@@ -31,6 +36,10 @@ export function JiraConnector({
 }) {
   const { settings, secrets, refreshSettings, refreshSecrets, setUnlockOpen } = useStore();
   const [server, setServer] = useState(s.jira.oauthServer || DEFAULT_SERVER);
+  // The address field stays hidden unless someone asks for it or already uses a different service.
+  const [customServer, setCustomServer] = useState(
+    !!s.jira.oauthServer && !sameServer(s.jira.oauthServer, DEFAULT_SERVER),
+  );
   const [pass, setPass] = useState('');
   const [pass2, setPass2] = useState('');
   const [sites, setSites] = useState<JiraSite[]>([]);
@@ -46,10 +55,12 @@ export function JiraConnector({
 
   function connect() {
     setStatus(null);
+    const target = (customServer ? server : DEFAULT_SERVER).trim();
     let origin = '';
     try {
-      origin = new URL(server.trim()).origin;
+      origin = new URL(target).origin;
     } catch {
+      setCustomServer(true);
       setStatus({
         kind: 'err',
         text: 'Enter the sign-in service address, e.g. https://rbug-oauth.example.com',
@@ -76,7 +87,7 @@ export function JiraConnector({
           return setStatus({ kind: 'err', text: 'Access to the sign-in service was not allowed.' });
         setStatus({ kind: 'info', text: 'Finish signing in in the Atlassian window…' });
         const r = await send('JIRA_OAUTH_CONNECT', {
-          server: server.trim(),
+          server: target,
           ...(firstTime ? { passphrase: pass } : {}),
         });
         setSites(r.sites);
@@ -167,17 +178,18 @@ export function JiraConnector({
           ) : (
             <p className="hint">
               Sign in with your Atlassian account — no API token to create or paste. Access is refreshed
-              automatically. Your Jira admin sets up the sign-in service once (see
-              server/oauth-token-service).
+              automatically.
             </p>
           )}
-          <TextField
-            label="Sign-in service"
-            placeholder="https://rbug-oauth.example.com"
-            value={server}
-            onChange={setServer}
-            hint="The address of your team's R.Bug Assist token service."
-          />
+          {customServer && (
+            <TextField
+              label="Sign-in service"
+              placeholder="https://rbug-oauth.example.com"
+              value={server}
+              onChange={setServer}
+              hint="The address of an R.Bug Assist token service (see server/oauth-token-service)."
+            />
+          )}
           {firstTime && !oauthConnected && (
             <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
               <TextField
@@ -231,6 +243,17 @@ export function JiraConnector({
             )}
           </div>
           <StatusText s={status ?? jiraTest} />
+          <button
+            type="button"
+            className="text-xs text-fg-muted underline underline-offset-2 hover:text-fg"
+            aria-expanded={customServer}
+            onClick={() => {
+              if (customServer) setServer(DEFAULT_SERVER);
+              setCustomServer(!customServer);
+            }}
+          >
+            {customServer ? 'Use the default sign-in service' : 'Use a different sign-in service'}
+          </button>
         </div>
       ) : (
         <div className="space-y-3">

@@ -57,6 +57,7 @@ test('Jira OAuth: sign in, pick up the site, test and disconnect', async ({ cont
   await expect(panel.getByText('Not connected')).toBeVisible();
 
   await panel.getByRole('button', { name: 'Sign in with Atlassian' }).first().click(); // method switch
+  await panel.getByRole('button', { name: 'Use a different sign-in service' }).click();
   await panel.getByLabel('Sign-in service').fill(SERVER);
   await panel.getByLabel('New passphrase (min 8)').fill('e2e-passphrase');
   await panel.getByLabel('Repeat passphrase').fill('e2e-passphrase');
