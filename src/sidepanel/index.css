@@ -1,0 +1,461 @@
+@import '@fontsource-variable/figtree';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Design tokens — taken from reflectionsglobal.com: logo green #71B62D, accent green #6CBD45, link lime #84CC16,
+ * near-black #131313 / #1F1F20 / #2F2F2F, greys #5B5B5B / #909090 / #AAAAAA, light bands #F5F6F6 / #E9E9E9,
+ * Figtree. RGB triplets so Tailwind opacity modifiers work.
+ * Contrast (WCAG 2.2 AA) checked in both themes: text ≥ 4.5:1, borders/controls ≥ 3:1. Green buttons use
+ * near-black text (logo green with white text would fail).
+ */
+:root {
+  color-scheme: light;
+  --bg: 245 246 246;
+  --surface: 255 255 255;
+  --surface-2: 245 246 246;
+  --line: 233 233 233;
+  --line-strong: 138 138 138;
+  --fg: 19 19 19;
+  --fg-muted: 91 91 91;
+  --primary: 63 116 20;
+  --primary-hover: 51 97 15;
+  --primary-soft: 238 247 230;
+  --on-primary: 255 255 255;
+  --focus: 63 116 20;
+  --brand: 113 182 45;
+  --brand-hover: 101 168 40;
+  --on-brand: 19 19 19;
+  /* Contact-us form button: black with white text (inverted in dark mode so it stays visible). */
+  --ink: 19 19 19;
+  --ink-hover: 47 47 47;
+  --on-ink: 255 255 255;
+  --label: 102 102 102;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  --danger: 185 28 28;
+  --danger-soft: 254 242 242;
+  --danger-line: 248 113 113;
+  --warn: 146 64 14;
+  --warn-soft: 255 251 235;
+  --warn-line: 245 158 11;
+  --success: 47 106 16;
+  --success-soft: 238 247 230;
+  --success-line: 143 203 85;
+  --info: 19 19 19;
+  --info-soft: 245 246 246;
+  --info-line: 200 200 200;
+  --rec: 220 38 38;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: 19 19 19;
+    --surface: 31 31 32;
+    --surface-2: 47 47 47;
+    --line: 58 58 58;
+    --line-strong: 144 144 144;
+    --fg: 255 255 255;
+    --fg-muted: 170 170 170;
+    --primary: 108 189 69;
+    --primary-hover: 132 204 22;
+    --primary-soft: 35 42 29;
+    --on-primary: 19 19 19;
+    --focus: 132 204 22;
+    --brand: 113 182 45;
+    --brand-hover: 132 204 22;
+    --on-brand: 19 19 19;
+    --ink: 255 255 255;
+    --ink-hover: 233 233 233;
+    --on-ink: 19 19 19;
+    --label: 170 170 170;
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+    --danger: 252 165 165;
+    --danger-soft: 69 10 10;
+    --danger-line: 185 28 28;
+    --warn: 252 211 77;
+    --warn-soft: 66 32 6;
+    --warn-line: 180 83 9;
+    --success: 132 204 22;
+    --success-soft: 35 42 29;
+    --success-line: 60 65 54;
+    --info: 233 233 233;
+    --info-soft: 47 47 47;
+    --info-line: 91 91 91;
+    --rec: 248 113 113;
+  }
+}
+
+/* Near-black header bar, like the Reflections site header — same in light and dark mode. */
+.brand-bar {
+  color-scheme: dark;
+  --surface: 19 19 19;
+  --surface-2: 47 47 47;
+  --line: 47 47 47;
+  --line-strong: 144 144 144;
+  --fg: 255 255 255;
+  --fg-muted: 170 170 170;
+  --primary: 108 189 69;
+  --primary-hover: 132 204 22;
+  --on-primary: 19 19 19;
+  --focus: 132 204 22;
+  --success: 132 204 22;
+}
+
+@layer base {
+  html {
+    background: rgb(var(--bg));
+    font-size: 14px;
+    /* WCAG 2.4.11: keep focused fields clear of the sticky header and action bar. */
+    scroll-padding-top: 120px;
+    scroll-padding-bottom: 88px;
+  }
+  body {
+    @apply bg-bg font-sans text-fg antialiased;
+    line-height: 1.5;
+  }
+  :focus-visible {
+    outline: 2px solid rgb(var(--focus));
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply text-fg;
+  }
+  a {
+    @apply text-primary underline underline-offset-2;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Buttons: min 36 px tall (32 px small) — above the 24 px WCAG 2.5.8 minimum. */
+  .btn {
+    @apply inline-flex min-h-[38px] select-none items-center justify-center gap-1.5 rounded-lg px-4 text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn svg {
+    @apply h-4 w-4 shrink-0;
+  }
+  .btn-sm {
+    @apply min-h-[32px] gap-1 px-2.5 text-[13px];
+  }
+  .btn-icon {
+    @apply min-h-[36px] w-9 px-0;
+  }
+  .btn-icon.btn-sm {
+    @apply w-8;
+  }
+  .btn-primary {
+    @apply bg-ink text-on-ink hover:bg-ink-hover;
+  }
+  .btn-secondary {
+    @apply border border-line-strong/60 bg-surface text-fg hover:bg-surface-2;
+  }
+  .btn-ghost {
+    @apply text-fg hover:bg-surface-2;
+  }
+  .btn-danger {
+    @apply border border-danger-line bg-surface text-danger hover:bg-danger-soft;
+  }
+  .btn-rec {
+    @apply bg-rec text-white hover:opacity-90;
+  }
+
+  .input {
+    @apply block min-h-[40px] w-full rounded-lg border border-line-strong/70 bg-surface px-2.5 py-2 text-sm text-fg placeholder:text-fg-muted/80 focus:border-ink focus:outline-none focus:ring-2 focus:ring-focus/40;
+  }
+  /* Native selects: our own chevron with room on both sides (padding-right 40px, icon 12px from the edge). */
+  select.input {
+    appearance: none;
+    padding-right: 40px;
+    background-image: var(--chevron);
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px 16px;
+  }
+  textarea.input {
+    @apply leading-relaxed;
+  }
+  .input[aria-invalid='true'] {
+    @apply border-danger ring-1 ring-danger/40;
+  }
+  .check {
+    @apply h-4 w-4 shrink-0 rounded border-line-strong;
+    accent-color: rgb(var(--primary));
+  }
+
+  .label {
+    @apply mb-1.5 block text-[13px] font-medium text-label;
+  }
+  .req {
+    @apply ml-0.5 font-normal text-fg-muted;
+  }
+  .hint {
+    @apply text-xs text-fg-muted;
+  }
+  .err {
+    @apply flex items-start gap-1 text-xs font-medium text-danger;
+  }
+
+  .card {
+    @apply rounded-xl border border-line bg-surface p-4 shadow-card;
+  }
+  .section-title {
+    @apply text-[15px] font-semibold text-fg;
+  }
+
+  /* Segmented control: soft track, selected option raised as a pill (BugShot-style, Reflections colours). */
+  .seg {
+    @apply items-center gap-0.5 rounded-xl bg-surface-2 p-1;
+  }
+  .seg-item {
+    @apply inline-flex min-h-[32px] min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-medium text-fg-muted transition-colors hover:text-fg;
+  }
+  .seg-item svg {
+    @apply h-4 w-4 shrink-0;
+  }
+  .seg-item[data-on] {
+    @apply bg-surface font-semibold text-fg shadow-card;
+  }
+  .seg.w-full .seg-item {
+    @apply px-2;
+  }
+  .seg-sm .seg-item {
+    @apply min-h-[28px] px-2.5 text-xs;
+  }
+  .brand-bar .seg {
+    @apply bg-[#2F2F2F];
+  }
+  .brand-bar .seg-item[data-on] {
+    @apply bg-white text-[#131313];
+  }
+  .count {
+    @apply inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-ink px-1.5 text-[11px] font-semibold leading-none text-on-ink;
+  }
+  .count-alert {
+    @apply bg-danger text-surface;
+  }
+  .brand-bar .count {
+    @apply bg-brand text-[#131313];
+  }
+  .brand-bar .count-alert {
+    @apply bg-[#DC2626] text-white;
+  }
+
+  /* Toggle switch (a styled checkbox with role="switch"). */
+  .switch {
+    @apply relative inline-flex shrink-0 cursor-pointer items-center;
+  }
+  .switch input {
+    @apply absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0;
+  }
+  .switch-track {
+    @apply relative block h-6 w-10 rounded-full bg-line-strong/60 transition-colors;
+  }
+  .switch-track::after {
+    content: '';
+    @apply absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-surface shadow-card transition-transform;
+  }
+  .switch input:checked ~ .switch-track {
+    @apply bg-ink;
+  }
+  .switch input:checked ~ .switch-track::after {
+    transform: translateX(16px);
+  }
+  .switch input:focus-visible ~ .switch-track {
+    outline: 2px solid rgb(var(--focus));
+    outline-offset: 2px;
+  }
+
+  /* Search box with a leading icon. */
+  .search {
+    @apply flex min-h-[34px] items-center gap-2 rounded-lg border border-line-strong/60 bg-surface px-2.5 focus-within:border-ink focus-within:ring-2 focus-within:ring-focus/40;
+  }
+  .search input {
+    @apply w-full min-w-0 bg-transparent text-[13px] text-fg placeholder:text-fg-muted/80 focus:outline-none;
+  }
+
+  /* Log rows: monospace, time · icon · text · meta, tinted by severity. */
+  .log-list {
+    @apply min-h-[240px] overflow-y-auto rounded-lg border border-line;
+    max-height: calc(100vh - 300px);
+  }
+  .log-row {
+    @apply border-b border-line last:border-b-0;
+  }
+  .log-head {
+    @apply flex w-full min-w-0 items-start gap-2 px-2.5 py-1.5 text-left font-mono text-[12px] leading-5 text-fg hover:bg-surface-2;
+  }
+  .log-time {
+    @apply shrink-0 tabular-nums text-fg-muted;
+  }
+  .log-icon {
+    @apply mt-[3px] h-3.5 w-3.5 shrink-0 text-fg-muted;
+  }
+  .log-text {
+    @apply min-w-0 flex-1 truncate;
+  }
+  /* Actions read as sentences: regular font, wrapping, the route on a second line. */
+  .log-text-action {
+    @apply whitespace-normal font-sans text-[13px] leading-5;
+  }
+  .log-sub {
+    @apply block truncate font-mono text-[11px] text-fg-muted;
+  }
+  .log-meta {
+    @apply flex shrink-0 items-center gap-1.5 text-[11px];
+  }
+  .log-error {
+    @apply bg-danger-soft;
+  }
+  .log-error .log-icon,
+  .log-error .log-text {
+    @apply text-danger;
+  }
+  .log-warn {
+    @apply bg-warn-soft;
+  }
+  .log-warn .log-icon,
+  .log-warn .log-text {
+    @apply text-warn;
+  }
+  .log-nav {
+    @apply bg-primary-soft;
+  }
+  .log-nav .log-icon {
+    @apply text-primary;
+  }
+  .log-detail {
+    @apply grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 border-t border-line bg-surface px-3 py-2 text-[12px];
+  }
+  .log-detail dt {
+    @apply text-fg-muted;
+  }
+  .log-detail dd {
+    @apply min-w-0 whitespace-pre-wrap break-words font-mono text-fg;
+  }
+
+  .banner {
+    @apply flex items-start gap-2 rounded-lg border px-3 py-2.5 text-[13px];
+  }
+  .banner > svg {
+    @apply mt-0.5 h-4 w-4 shrink-0;
+  }
+  .banner-info {
+    @apply border-info-line bg-info-soft text-info;
+  }
+  .banner-warn {
+    @apply border-warn-line bg-warn-soft text-warn;
+  }
+  .banner-danger {
+    @apply border-danger-line bg-danger-soft text-danger;
+  }
+  .banner-success {
+    @apply border-success-line bg-success-soft text-success;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2 py-0.5 text-xs font-medium text-fg;
+  }
+  .chip[data-on] {
+    @apply border-ink bg-ink text-on-ink;
+  }
+  .chip[data-on] .text-fg-muted {
+    @apply text-on-ink/70;
+  }
+
+  .action-bar {
+    @apply sticky bottom-0 z-10 -mx-3 mt-4 flex items-center gap-2 border-t border-line bg-surface/95 px-3 py-3 backdrop-blur min-[400px]:-mx-4 min-[400px]:px-4;
+  }
+
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-sm focus:bg-surface focus:px-3 focus:py-2 focus:shadow-pop;
+  }
+}
+
+/*
+ * Chrome 135+ "customizable select": the option list is ours to style, so the hovered / keyboard-focused option
+ * gets the brand's black-with-white-text instead of the OS blue. Older Chrome falls back to the native list.
+ */
+@supports (appearance: base-select) {
+  select.input,
+  select.input::picker(select) {
+    appearance: base-select;
+  }
+  /* The field shows the chosen option on one line ("…" when long), vertically centred, chevron on the right. */
+  select.input {
+    display: flex;
+    align-items: stretch;
+    height: 40px;
+    padding: 0;
+    background-image: none;
+  }
+  select.input::picker-icon {
+    display: none;
+  }
+  select.input > .select-button {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    padding: 0 40px 0 10px;
+    border: 0;
+    border-radius: inherit;
+    background: var(--chevron) no-repeat right 12px center / 16px 16px;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  select.input > .select-button selectedcontent {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  select.input:disabled > .select-button {
+    cursor: not-allowed;
+  }
+  select.input::picker(select) {
+    margin-top: 2px;
+    padding: 4px 0;
+    border: 1px solid rgb(var(--line-strong));
+    border-radius: 8px;
+    background: rgb(var(--surface));
+    color: rgb(var(--fg));
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+  }
+  select.input option {
+    white-space: normal;
+    min-height: 36px;
+    padding: 8px 12px;
+    font-size: 14px;
+    gap: 8px;
+  }
+  select.input option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+  }
+  select.input option:checked {
+    font-weight: 600;
+  }
+  select.input option:hover,
+  select.input option:focus-visible {
+    background: rgb(var(--ink));
+    color: rgb(var(--on-ink));
+    outline: none;
+  }
+}

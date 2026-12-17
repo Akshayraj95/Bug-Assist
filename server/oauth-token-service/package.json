@@ -1,0 +1,13 @@
+{
+  "name": "rbug-assist-oauth-token-service",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Keeps the Atlassian OAuth client secret off testers' machines: code exchange and token refresh for R.Bug Assist.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}

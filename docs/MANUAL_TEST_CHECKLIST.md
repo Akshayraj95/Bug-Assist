@@ -1,0 +1,32 @@
+# Manual test checklist (real Jira sandbox + real LLM key, before each release)
+
+- [ ] Load unpacked `dist`; icon and Alt+Shift+B open the side panel in < 500 ms (FR-1, NFR-1)
+- [ ] Settings: save keys with a passphrase; Test connection succeeds for Jira and the LLM; wrong token shows the exact error (FR-28)
+- [ ] Restart Chrome → Unlock banner; wrong passphrase rejected; correct one unlocks (SEC-1)
+- [ ] `chrome.storage.local` (DevTools → Application) shows only ciphertext for keys (SEC-1/2)
+- [ ] Create a profile from the current site; grant page access; profile auto-selects; environment resolves (FR-29)
+- [ ] Trigger a console error and a failed request on the page; both appear under *Evidence & environment* (FR-4/5)
+- [ ] Annotate with every tool; undo/redo with Ctrl+Z / Ctrl+Y; blur a name and confirm it is unreadable in the Jira attachment (FR-9–11)
+- [ ] Re-capture resets annotations (FR-6)
+- [ ] Draft bug in < 15 s; Cancel aborts; assumptions shown (FR-12–14)
+- [ ] Turn AI off → Fill manually and create a bug (FR-16)
+- [ ] Close and reopen the panel mid-review → nothing lost (FR-19)
+- [ ] Project list only shows projects you can create in; issue type defaults from the profile (FR-20)
+- [ ] Assignee type-ahead, Unassigned, recent 5 (FR-21); story picker: open sprints, `KEY-123`, words (FR-22)
+- [ ] Link created with the chosen type and direction (FR-23)
+- [ ] Required custom field is shown and enforced; mapped severity lands in the right custom field (FR-27)
+- [ ] Created issue has description sections, evidence, screenshot, console.txt, network.txt (FR-24)
+- [ ] Revoke link permission in Jira → link step fails with Retry; issue not duplicated (FR-24)
+- [ ] Keyboard-only pass through every screen; visible focus (NFR-5)
+- [ ] Debug log contains no prompts, URLs with query values, screenshots or keys (SEC-2, NFR-8)
+- [ ] `pnpm audit --prod` has no high/critical issues (SEC-9)
+- [ ] Record a tab with narration, a window, and the entire screen; pause/resume; Stop from Chrome's bar; video plays in Jira
+- [ ] Switch tabs during a recording — the panel stays on the recorded tab and keeps recording
+- [ ] Use a recording frame as the screenshot on a page where Capture is blocked
+- [ ] Dark mode (OS setting) and 200 % zoom: everything readable, no horizontal scrolling at panel width
+- [ ] Screen reader (NVDA/VoiceOver): step changes announced, error summary read, recording timer and status announced
+- [ ] Record the entire screen with "Hide this panel" on: panel closes, recorder window minimises, video contains neither; Alt+Shift+S stops
+- [ ] Reopen the panel mid-recording: recording pauses; Resume and hide panel / Stop and save work
+- [ ] Remove a screenshot, close and reopen the panel: it stays removed; Start over clears everything
+- [ ] Drag a text label; move it with arrow keys; edit its text; the uploaded PNG shows the final position
+- [ ] Link 3 stories; revoke permission on one; only that link fails and Retry re-links just that one

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Demo Shop – PLP</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 24px;
+      }
+      .cart {
+        position: fixed;
+        top: 12px;
+        right: 24px;
+        background: #eee;
+        padding: 8px 12px;
+        border-radius: 6px;
+      }
+      .p {
+        display: inline-block;
+        border: 1px solid #ccc;
+        padding: 12px;
+        margin: 8px;
+        width: 160px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="cart">Mini cart: <b id="qty">0</b></div>
+    <h1>Products</h1>
+    <div class="p">Widget A <button id="add">Add to Cart</button></div>
+    <div class="p">Widget B <button>Add to Cart</button></div>
+    <script>
+      document.getElementById('add').addEventListener('click', async () => {
+        try {
+          await fetch('/api/cart?token=secret', { method: 'POST' });
+        } catch (e) {}
+        console.log('add clicked by qa@acme.test');
+        console.error('TypeError: Cannot read properties of undefined (reading "qty")');
+      });
+    </script>
+  </body>
+</html>

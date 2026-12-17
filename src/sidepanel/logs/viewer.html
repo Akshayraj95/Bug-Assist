@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Bug logs — R.Bug Assist</title>
+    <style>
+      :root {
+        --bg: #f5f6f6;
+        --surface: #fff;
+        --surface2: #f5f6f6;
+        --line: #e9e9e9;
+        --fg: #131313;
+        --muted: #5b5b5b;
+        --ink: #131313;
+        --onink: #fff;
+        --green: #3f7414;
+        --brand: #71b62d;
+        --greensoft: #eef7e6;
+        --red: #b91c1c;
+        --redsoft: #fef2f2;
+        --amber: #92400e;
+        --ambersoft: #fffbeb;
+        --focus: #3f7414;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #131313;
+          --surface: #1f1f20;
+          --surface2: #2f2f2f;
+          --line: #3a3a3a;
+          --fg: #fff;
+          --muted: #aaaaaa;
+          --ink: #fff;
+          --onink: #131313;
+          --green: #84cc16;
+          --greensoft: #232a1d;
+          --red: #fca5a5;
+          --redsoft: #450a0a;
+          --amber: #fcd34d;
+          --ambersoft: #422006;
+          --focus: #84cc16;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          14px/1.5 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      :focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+        border-radius: 6px;
+      }
+      header {
+        background: #131313;
+        color: #fff;
+        padding: 10px 20px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        justify-content: space-between;
+      }
+      header .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        font-size: 13px;
+      }
+      header .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        background: #71b62d;
+      }
+      header .sub {
+        color: #aaaaaa;
+        font-size: 12px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+        gap: 16px;
+        padding: 16px 20px;
+        max-width: 1600px;
+        margin: 0 auto;
+      }
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        box-shadow: 0 1px 2px rgb(0 0 0/0.06);
+      }
+      .media {
+        overflow: hidden;
+      }
+      .media video {
+        display: block;
+        width: 100%;
+        max-height: 56vh;
+        background: #000;
+      }
+      .media .shots {
+        display: grid;
+        gap: 8px;
+        padding: 8px;
+        background: var(--surface2);
+      }
+      .media .shots img {
+        width: 100%;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+      }
+      .track {
+        position: relative;
+        height: 28px;
+        margin: 8px 12px 10px;
+        border-radius: 6px;
+        background: var(--surface2);
+        cursor: pointer;
+      }
+      .track .play {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        background: color-mix(in srgb, var(--brand) 25%, transparent);
+        border-radius: 6px;
+        pointer-events: none;
+      }
+      .track .mk {
+        position: absolute;
+        top: 6px;
+        width: 4px;
+        height: 16px;
+        border-radius: 2px;
+        margin-left: -2px;
+        background: var(--muted);
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+      }
+      .track .mk.err {
+        background: #dc2626;
+      }
+      .track .mk.nav {
+        background: var(--brand);
+      }
+      .track .mk.net {
+        background: #7c8a99;
+      }
+      .novideo {
+        padding: 12px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        color: var(--muted);
+        font-size: 13px;
+        border-top: 1px solid var(--line);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 32px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--fg);
+        font:
+          600 13px system-ui,
+          sans-serif;
+        cursor: pointer;
+      }
+      .btn:hover {
+        background: var(--surface2);
+      }
+      .btn.primary {
+        background: var(--ink);
+        color: var(--onink);
+        border-color: var(--ink);
+      }
+      .seg {
+        display: inline-flex;
+        gap: 2px;
+        padding: 4px;
+        border-radius: 12px;
+        background: var(--surface2);
+      }
+      .seg button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 30px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted);
+        font:
+          500 13px system-ui,
+          sans-serif;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .seg button[aria-selected='true'] {
+        background: var(--surface);
+        color: var(--fg);
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgb(0 0 0/0.08);
+      }
+      .count {
+        display: inline-flex;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 6px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9px;
+        background: var(--ink);
+        color: var(--onink);
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .count.alert {
+        background: #dc2626;
+        color: #fff;
+      }
+      .tl {
+        margin-top: 16px;
+      }
+      .tl-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+      }
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 34px;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+        min-width: 200px;
+      }
+      .search input {
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: var(--fg);
+        font:
+          13px system-ui,
+          sans-serif;
+        width: 100%;
+      }
+      .list {
+        max-height: 46vh;
+        overflow: auto;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 6px 12px;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        background: transparent;
+        color: var(--fg);
+        font:
+          12px/20px ui-monospace,
+          SFMono-Regular,
+          Consolas,
+          monospace;
+        text-align: left;
+        cursor: pointer;
+      }
+      .row:hover {
+        background: var(--surface2);
+      }
+      .row .t {
+        color: var(--muted);
+        flex: none;
+        min-width: 48px;
+        font-variant-numeric: tabular-nums;
+      }
+      .row .k {
+        flex: none;
+        width: 58px;
+        color: var(--muted);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .row .x {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .row .x.xa {
+        white-space: normal;
+        font:
+          13px/20px system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      .row .sub {
+        display: block;
+        color: var(--muted);
+        font:
+          11px/16px ui-monospace,
+          SFMono-Regular,
+          Consolas,
+          monospace;
+      }
+      .row .m {
+        flex: none;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .row .m b {
+        color: var(--green);
+        font-weight: 600;
+      }
+      .row.err {
+        background: var(--redsoft);
+      }
+      .row.err .x,
+      .row.err .m {
+        color: var(--red);
+      }
+      .row.warn {
+        background: var(--ambersoft);
+      }
+      .row.warn .x {
+        color: var(--amber);
+      }
+      .row.nav {
+        background: var(--greensoft);
+      }
+      .row.cur {
+        box-shadow: inset 3px 0 0 var(--brand);
+      }
+      .row.sel {
+        outline: 2px solid var(--focus);
+        outline-offset: -2px;
+      }
+      .empty {
+        padding: 32px;
+        text-align: center;
+        color: var(--muted);
+      }
+      aside .head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      aside h1 {
+        font-size: 20px;
+        line-height: 1.3;
+        margin: 0;
+        padding: 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      aside section {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      aside h2 {
+        font-size: 14px;
+        margin: 0 0 8px;
+      }
+      aside dl {
+        display: grid;
+        grid-template-columns: 110px 1fr;
+        gap: 4px 12px;
+        margin: 0;
+        font-size: 13px;
+      }
+      aside dt {
+        color: var(--muted);
+      }
+      aside dd {
+        margin: 0;
+        word-break: break-word;
+      }
+      aside ol,
+      aside ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      aside p {
+        margin: 0;
+        white-space: pre-wrap;
+      }
+      .detail dd {
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 12px;
+        white-space: pre-wrap;
+      }
+      footer {
+        padding: 12px 20px 20px;
+        color: var(--muted);
+        font-size: 12px;
+        text-align: center;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span class="dot" aria-hidden="true"></span>R.Bug Assist <span class="sub">· Bug logs</span>
+      </div>
+      <div class="sub" id="gen"></div>
+    </header>
+    <main>
+      <div>
+        <div class="card media" id="media"></div>
+        <div class="card tl">
+          <div class="tl-bar">
+            <div class="seg" role="tablist" aria-label="Timeline" id="tabs"></div>
+            <label class="search"
+              ><span class="sr">Search timeline</span
+              ><svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" /></svg
+              ><input type="search" id="q" placeholder="Search timeline…"
+            /></label>
+          </div>
+          <div class="list" id="list" role="tabpanel" tabindex="0" aria-label="Timeline entries"></div>
+        </div>
+      </div>
+      <aside class="card" aria-label="Report">
+        <div class="head">
+          <div class="seg" role="tablist" aria-label="Side panel" id="side"></div>
+          <button class="btn" id="copy" type="button">Copy as Markdown</button>
+        </div>
+        <div id="sideBody"></div>
+      </aside>
+    </main>
+    <footer>
+      Generated by R.Bug Assist · Powered by Reflections. Times are <span id="timeMode"></span>. Typed values
+      and sensitive data were masked in the browser before they were recorded.
+    </footer>
+    <p class="sr" role="status" aria-live="polite" id="live"></p>
+    <script id="data" type="application/json">
+      __RBA_DATA__
+    </script>
+    <script>
+      (function () {
+        var D = JSON.parse(document.getElementById('data').textContent);
+        var E = D.entries || [];
+        var start = D.videoStart || null;
+        var $ = function (id) {
+          return document.getElementById(id);
+        };
+        function el(tag, props, kids) {
+          var n = document.createElement(tag);
+          if (props)
+            for (var k in props) {
+              if (k === 'text') n.textContent = props[k];
+              else if (k === 'cls') n.className = props[k];
+              else n.setAttribute(k, props[k]);
+            }
+          (kids || []).forEach(function (c) {
+            if (c) n.appendChild(c);
+          });
+          return n;
+        }
+        function pad(x) {
+          return String(x).padStart(2, '0');
+        }
+        function clock(ts) {
+          var d = new Date(ts);
+          return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+        }
+        function off(ts) {
+          var s = Math.round((ts - start) / 1000),
+            a = Math.abs(s);
+          return (s < 0 ? '−' : '') + Math.floor(a / 60) + ':' + pad(a % 60);
+        }
+        function tm(ts) {
+          return start ? off(ts) : clock(ts);
+        }
+        function failed(e) {
+          return e.kind === 'network' && (e.status === 0 || (e.status || 0) >= 400 || !!e.error);
+        }
+        function verb(m) {
+          m = (m || 'GET').toUpperCase();
+          return m === 'GET'
+            ? 'Fetched'
+            : m === 'POST'
+              ? 'Posted'
+              : m === 'PUT' || m === 'PATCH'
+                ? 'Updated'
+                : m === 'DELETE'
+                  ? 'Deleted'
+                  : m;
+        }
+        function path(u) {
+          try {
+            var x = new URL(u);
+            return x.pathname + x.search;
+          } catch (e) {
+            return u;
+          }
+        }
+        function text(e) {
+          return e.kind === 'console'
+            ? e.message
+            : e.kind === 'action'
+              ? e.text
+              : (e.type === 'fetch' || e.type === 'xhr' ? verb(e.method) : 'Loaded') +
+                ' ' +
+                path(e.requestUrl);
+        }
+        function tone(e) {
+          return e.kind === 'console'
+            ? e.level === 'error'
+              ? 'err'
+              : e.level === 'warn'
+                ? 'warn'
+                : ''
+            : e.kind === 'network'
+              ? failed(e)
+                ? 'err'
+                : ''
+              : e.action === 'navigation'
+                ? 'nav'
+                : '';
+        }
+        $('gen').textContent = 'Generated ' + new Date(D.generatedAt).toLocaleString();
+        $('timeMode').textContent = start
+          ? 'm:ss from the start of the screen recording'
+          : 'local clock times';
+
+        // ---- media ----
+        var media = $('media'),
+          video = null;
+        function addTrack() {
+          if (!video || !start) return;
+          var dur = (D.video && D.video.durationMs) || 0;
+          var track = el('div', { cls: 'track', role: 'group', 'aria-label': 'Timeline markers' }),
+            play = el('div', { cls: 'play' });
+          track.appendChild(play);
+          function place() {
+            var total = video.duration && isFinite(video.duration) ? video.duration * 1000 : dur;
+            if (!total) return;
+            track.querySelectorAll('.mk').forEach(function (m) {
+              m.remove();
+            });
+            E.forEach(function (e, i) {
+              var t = e.ts - start;
+              if (t < 0 || t > total) return;
+              var important = tone(e) === 'err' || tone(e) === 'nav' || e.kind === 'action';
+              if (!important) return;
+              var b = el('button', {
+                cls:
+                  'mk ' +
+                  (tone(e) === 'err' ? 'err' : tone(e) === 'nav' ? 'nav' : e.kind === 'network' ? 'net' : ''),
+                type: 'button',
+                'aria-label': tm(e.ts) + ' ' + text(e),
+                title: tm(e.ts) + ' · ' + text(e),
+              });
+              b.style.left = (t / total) * 100 + '%';
+              b.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                pick(i, true);
+              });
+              track.appendChild(b);
+            });
+          }
+          video.addEventListener('loadedmetadata', place);
+          place();
+          video.addEventListener('timeupdate', function () {
+            var total = video.duration * 1000 || dur;
+            if (total) play.style.width = ((video.currentTime * 1000) / total) * 100 + '%';
+            highlight();
+          });
+          track.addEventListener('click', function (ev) {
+            var r = track.getBoundingClientRect();
+            var total = video.duration || dur / 1000;
+            video.currentTime = Math.max(0, ((ev.clientX - r.left) / r.width) * total);
+          });
+          media.appendChild(track);
+        }
+        if (D.video && D.video.src) {
+          video = el('video', { controls: '', preload: 'metadata' });
+          video.src = D.video.src;
+          media.appendChild(video);
+          addTrack();
+        } else if (D.video) {
+          var nv = el('div', { cls: 'novideo' });
+          nv.appendChild(
+            el('span', {
+              text:
+                'The screen recording (' +
+                D.video.name +
+                ') is attached to the issue separately. Open it here to play it in sync with the logs:',
+            }),
+          );
+          var inp = el('input', {
+            type: 'file',
+            accept: 'video/*',
+            'aria-label': 'Choose the recording file',
+          });
+          inp.addEventListener('change', function () {
+            var f = inp.files && inp.files[0];
+            if (!f) return;
+            video = el('video', { controls: '' });
+            video.src = URL.createObjectURL(f);
+            media.insertBefore(video, media.firstChild);
+            nv.remove();
+            addTrack();
+          });
+          nv.appendChild(inp);
+          media.appendChild(nv);
+        }
+        if ((D.screenshots || []).length) {
+          var sh = el('div', { cls: 'shots' });
+          D.screenshots.forEach(function (s, i) {
+            sh.appendChild(
+              el('img', { src: s, alt: 'Screenshot ' + (i + 1) + ' of ' + D.screenshots.length }),
+            );
+          });
+          media.appendChild(sh);
+        }
+        if (!media.childNodes.length)
+          media.appendChild(el('div', { cls: 'empty', text: 'No screenshot or recording in this report.' }));
+
+        // ---- timeline ----
+        var tab = 'all',
+          q = '',
+          sel = -1;
+        var counts = { all: E.length, console: 0, network: 0, action: 0, err: 0, fail: 0 };
+        E.forEach(function (e) {
+          counts[e.kind]++;
+          if (e.kind === 'console' && e.level === 'error') counts.err++;
+          if (failed(e)) counts.fail++;
+        });
+        var TABS = [
+          ['all', 'All', counts.all, false],
+          ['console', 'Console', counts.console, counts.err > 0],
+          ['network', 'Network', counts.network, counts.fail > 0],
+          ['action', 'Action', counts.action, false],
+        ];
+        var tabsEl = $('tabs');
+        TABS.forEach(function (t) {
+          var b = el(
+            'button',
+            { type: 'button', role: 'tab', 'aria-selected': String(t[0] === tab), 'data-t': t[0] },
+            [
+              document.createTextNode(t[1] + ' '),
+              el('span', { cls: 'count' + (t[3] ? ' alert' : ''), text: String(t[2]) }),
+            ],
+          );
+          b.addEventListener('click', function () {
+            tab = t[0];
+            tabsEl.querySelectorAll('button').forEach(function (x) {
+              x.setAttribute('aria-selected', String(x.getAttribute('data-t') === tab));
+            });
+            render();
+          });
+          tabsEl.appendChild(b);
+        });
+        $('q').addEventListener('input', function (e) {
+          q = e.target.value.trim().toLowerCase();
+          render();
+        });
+        var list = $('list'),
+          rows = [];
+        function hay(e) {
+          return (
+            e.kind === 'network'
+              ? e.method + ' ' + e.requestUrl + ' ' + (e.status || '') + ' ' + (e.error || '')
+              : e.kind === 'console'
+                ? e.level + ' ' + e.message + ' ' + (e.source || '')
+                : e.text + ' ' + (e.to || '')
+          ).toLowerCase();
+        }
+        function render() {
+          list.textContent = '';
+          rows = [];
+          var n = 0;
+          E.forEach(function (e, i) {
+            if (tab !== 'all' && e.kind !== tab) return;
+            if (q && hay(e).indexOf(q) < 0) return;
+            n++;
+            var meta = null;
+            if (e.kind === 'network') {
+              meta = el('span', { cls: 'm' }, [
+                el('b', { text: e.method }),
+                document.createTextNode(
+                  ' ' +
+                    (e.status === undefined ? '—' : e.status === 0 ? 'failed' : e.status) +
+                    (e.durationMs !== undefined ? ' · ' + e.durationMs + 'ms' : ''),
+                ),
+              ]);
+            }
+            var r = el(
+              'button',
+              { cls: 'row ' + tone(e) + (i === sel ? ' sel' : ''), type: 'button', 'data-i': String(i) },
+              [
+                el('span', { cls: 't', text: tm(e.ts) }),
+                el('span', {
+                  cls: 'k',
+                  text:
+                    e.kind === 'console'
+                      ? e.level
+                      : e.kind === 'network'
+                        ? { document: 'doc', stylesheet: 'css', image: 'img' }[e.type] || e.type || 'net'
+                        : { navigation: 'nav', marker: 'rec' }[e.action] || e.action,
+                }),
+                el('span', { cls: 'x' + (e.kind === 'action' ? ' xa' : ''), title: text(e) }, [
+                  document.createTextNode(text(e)),
+                  e.detail ? el('span', { cls: 'sub', text: e.detail }) : null,
+                ]),
+                meta,
+              ],
+            );
+            r.addEventListener('click', function () {
+              pick(i, true);
+            });
+            list.appendChild(r);
+            rows.push([i, r]);
+          });
+          if (!n)
+            list.appendChild(
+              el('div', { cls: 'empty', text: E.length ? 'No entries match.' : 'No logs were recorded.' }),
+            );
+          highlight();
+        }
+        function highlight() {
+          if (!video || !start) return;
+          var now = start + video.currentTime * 1000,
+            cur = -1;
+          rows.forEach(function (p) {
+            if (E[p[0]].ts <= now) cur = p[0];
+          });
+          rows.forEach(function (p) {
+            p[1].classList.toggle('cur', p[0] === cur);
+          });
+        }
+        function pick(i, seek) {
+          sel = i;
+          var e = E[i];
+          if (seek && video && start) {
+            var t = (e.ts - start) / 1000;
+            if (t >= 0) {
+              video.currentTime = t;
+              $('live').textContent = 'Video moved to ' + tm(e.ts);
+            }
+          }
+          rows.forEach(function (p) {
+            p[1].classList.toggle('sel', p[0] === i);
+          });
+          showSide('entry');
+        }
+
+        // ---- side: report / entry ----
+        var side = 'report',
+          sideEl = $('side'),
+          body = $('sideBody');
+        [
+          ['report', 'Report'],
+          ['entry', 'Selected entry'],
+        ].forEach(function (t) {
+          var b = el('button', {
+            type: 'button',
+            role: 'tab',
+            'aria-selected': String(t[0] === side),
+            'data-t': t[0],
+            text: t[1],
+          });
+          b.addEventListener('click', function () {
+            showSide(t[0]);
+          });
+          sideEl.appendChild(b);
+        });
+        function dl(pairs) {
+          var d = el('dl');
+          pairs.forEach(function (p) {
+            if (p[1] === undefined || p[1] === '') return;
+            d.appendChild(el('dt', { text: p[0] }));
+            d.appendChild(el('dd', { text: String(p[1]) }));
+          });
+          return d;
+        }
+        function showSide(s) {
+          side = s;
+          sideEl.querySelectorAll('button').forEach(function (x) {
+            x.setAttribute('aria-selected', String(x.getAttribute('data-t') === side));
+          });
+          body.textContent = '';
+          if (side === 'report') {
+            body.appendChild(el('h1', { text: D.title || 'Bug report' }));
+            if ((D.env || []).length) {
+              var s1 = el('section');
+              s1.appendChild(el('h2', { text: 'Environment' }));
+              s1.appendChild(dl(D.env));
+              body.appendChild(s1);
+            }
+            (D.sections || []).forEach(function (sec) {
+              var s2 = el('section');
+              s2.appendChild(el('h2', { text: sec.heading }));
+              if (sec.items) {
+                var ol = el(sec.ordered ? 'ol' : 'ul');
+                sec.items.forEach(function (x) {
+                  ol.appendChild(el('li', { text: x }));
+                });
+                s2.appendChild(ol);
+              } else s2.appendChild(el('p', { text: sec.text }));
+              body.appendChild(s2);
+            });
+            var s3 = el('section');
+            s3.appendChild(el('h2', { text: 'Log summary' }));
+            s3.appendChild(
+              dl([
+                ['Console', counts.console + ' (' + counts.err + ' errors)'],
+                ['Network', counts.network + ' (' + counts.fail + ' failed)'],
+                ['Actions', String(counts.action)],
+              ]),
+            );
+            body.appendChild(s3);
+          } else {
+            var e = E[sel];
+            if (!e) {
+              body.appendChild(
+                el('p', { cls: 'empty', text: 'Click a line in the timeline to see its details.' }),
+              );
+              return;
+            }
+            var s4 = el('section', { cls: 'detail' });
+            s4.appendChild(
+              el('h2', {
+                text:
+                  e.kind === 'console'
+                    ? 'Console ' + e.level
+                    : e.kind === 'network'
+                      ? 'Network request'
+                      : 'Action',
+              }),
+            );
+            s4.appendChild(
+              dl(
+                e.kind === 'console'
+                  ? [
+                      ['Message', e.message],
+                      ['Source', e.source],
+                      ['Page', e.url],
+                      ['Time', new Date(e.ts).toLocaleString()],
+                      ['Video time', start ? off(e.ts) : ''],
+                    ]
+                  : e.kind === 'network'
+                    ? [
+                        ['URL', e.requestUrl],
+                        ['Method', e.method],
+                        [
+                          'Status',
+                          e.status === undefined
+                            ? 'not reported'
+                            : e.status === 0
+                              ? 'failed (no response)'
+                              : e.status,
+                        ],
+                        ['Error', e.error],
+                        ['Type', e.type],
+                        ['Duration', e.durationMs !== undefined ? e.durationMs + ' ms' : ''],
+                        ['Content type', e.contentType],
+                        ['Size', e.size ? e.size + ' bytes' : ''],
+                        ['Page', e.url],
+                        ['Time', new Date(e.ts).toLocaleString()],
+                        ['Video time', start ? off(e.ts) : ''],
+                      ]
+                    : [
+                        ['Action', e.text],
+                        ['To', e.to],
+                        ['Page', e.url],
+                        ['Time', new Date(e.ts).toLocaleString()],
+                        ['Video time', start ? off(e.ts) : ''],
+                      ],
+              ),
+            );
+            body.appendChild(s4);
+          }
+        }
+        $('copy').addEventListener('click', function () {
+          var md = '# ' + (D.title || 'Bug report') + '\n\n';
+          if ((D.env || []).length) {
+            md +=
+              '## Environment\n' +
+              D.env
+                .map(function (p) {
+                  return '- **' + p[0] + ':** ' + p[1];
+                })
+                .join('\n') +
+              '\n\n';
+          }
+          (D.sections || []).forEach(function (s) {
+            md +=
+              '## ' +
+              s.heading +
+              '\n' +
+              (s.items
+                ? s.items
+                    .map(function (x, i) {
+                      return (s.ordered ? i + 1 + '. ' : '- ') + x;
+                    })
+                    .join('\n')
+                : s.text) +
+              '\n\n';
+          });
+          md +=
+            '## Log summary\n- Console: ' +
+            counts.console +
+            ' (' +
+            counts.err +
+            ' errors)\n- Network: ' +
+            counts.network +
+            ' (' +
+            counts.fail +
+            ' failed)\n- Actions: ' +
+            counts.action +
+            '\n';
+          navigator.clipboard.writeText(md).then(function () {
+            $('live').textContent = 'Report copied as Markdown.';
+          });
+        });
+        render();
+        showSide('report');
+      })();
+    </script>
+  </body>
+</html>
