@@ -79,9 +79,10 @@ describe('local stores', () => {
       openedAt: 1,
       updatedAt: 1,
     });
-    expect((await getSessionDraft(7))?.testerNote).toBe('n');
-    await clearSessionDraft(7);
-    expect(await getSessionDraft(7)).toBeUndefined();
+    expect((await getSessionDraft(3))?.testerNote).toBe('n');
+    expect(await getSessionDraft(7)).toBeUndefined(); // keyed by tab, not window
+    await clearSessionDraft(3);
+    expect(await getSessionDraft(3)).toBeUndefined();
   });
 });
 

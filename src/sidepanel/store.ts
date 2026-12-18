@@ -2,7 +2,7 @@
 import { create } from 'zustand';
 import type { SecretsStatus } from '@/shared/messages';
 import type { AppProfile, RecentUsage, SessionDraft, Settings } from '@/shared/types';
-import { draftKey, legacyDraftKey, STORAGE_KEYS } from '@/shared/constants';
+import { draftKey, legacyDraftKey, STORAGE_KEYS, windowDraftKey } from '@/shared/constants';
 import { send } from './bridge';
 import { deleteBlob } from '@/shared/blobStore';
 import { dropShot, migrateLegacyShot } from './shots';
@@ -36,8 +36,7 @@ interface State {
   refreshRecent(): Promise<void>;
 }
 
-const keyOf = (s: Pick<SessionDraft, 'tabId' | 'windowId'>) =>
-  s.windowId !== undefined ? draftKey(s.windowId) : legacyDraftKey(s.tabId);
+const keyOf = (s: Pick<SessionDraft, 'tabId'>) => draftKey(s.tabId);
 
 export function newSession(tabId: number, windowId?: number): SessionDraft {
   return {
@@ -94,21 +93,23 @@ export const useStore = create<State>((set, get) => ({
       const cur = get().session;
       if (cur) await persist(cur);
     }
-    // Same window: keep the bug in progress (screenshots, recording, note) and just follow the new tab.
+    // Same tab: keep the bug in progress (screenshots, recording, note).
     const cur = get().session;
-    if (cur && cur.windowId === windowId) {
-      const next = { ...cur, tabId };
+    if (cur && cur.tabId === tabId) {
+      const next = { ...cur, windowId };
       set({ tabId, windowId, tabUrl: url, session: next, ready: true });
       await persist(next);
       return;
     }
-    const k = draftKey(windowId);
-    const r = await chrome.storage.session.get([k, legacyDraftKey(tabId)]);
+    const k = draftKey(tabId);
+    const r = await chrome.storage.session.get([k, windowDraftKey(windowId), legacyDraftKey(tabId)]);
     let existing = r[k] as SessionDraft | undefined;
-    if (!existing && r[legacyDraftKey(tabId)]) {
-      // Draft from before 0.9.3 (kept per tab): move it to the window.
-      existing = { ...(r[legacyDraftKey(tabId)] as SessionDraft), windowId };
-      await chrome.storage.session.remove(legacyDraftKey(tabId));
+    // Drafts from older versions: per window (0.9.3+, taken over by the tab it was last on) or per tab.
+    const fromWindow = r[windowDraftKey(windowId)] as SessionDraft | undefined;
+    const old = !existing && fromWindow?.tabId === tabId ? windowDraftKey(windowId) : legacyDraftKey(tabId);
+    if (!existing && r[old]) {
+      existing = r[old] as SessionDraft;
+      await chrome.storage.session.remove(old);
     }
     if (existing) existing = { ...existing, tabId, windowId };
     if (existing?.screenshotPng) existing = await migrateLegacyShot(existing).catch(() => existing);

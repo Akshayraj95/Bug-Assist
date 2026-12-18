@@ -49,6 +49,7 @@ import { clearBlobs, deleteBlob, getBlob } from '@/shared/blobStore';
 import { applyPause, recorderUrl, REC_STATE_KEY, type RecEvent, type RecState } from '@/shared/recording';
 import { LockedError, ValidationError } from '@/shared/errors';
 import { sessionKey } from './storage/session';
+import { openPanelForTab } from '@/shared/panel';
 import {
   addStepEvents,
   clearAllStepBuffers,
@@ -64,13 +65,18 @@ import type { SessionDraft } from '@/shared/types';
 
 registerAllAdapters();
 
+// The side panel is opened per tab (see openPanelForTab), so it stays on the tab it was opened for instead of showing
+// on every tab of the window. The toolbar icon (and its Alt+Shift+B shortcut) opens it for the current tab.
+void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => undefined);
+chrome.action.onClicked.addListener((tab) => {
+  if (tab.id !== undefined) void openPanelForTab(tab.id).catch(() => undefined);
+});
+
 chrome.runtime.onInstalled.addListener(() => {
-  void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
   void listProfiles().then(syncContentScripts);
   void log('installed', { version: chrome.runtime.getManifest().version });
 });
 chrome.runtime.onStartup.addListener(() => {
-  void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
   // Recordings belong to the browser session, like drafts in chrome.storage.session.
   void clearBlobs().catch(() => undefined);
 });
@@ -390,6 +396,8 @@ chrome.runtime.onMessage.addListener((msg: { type?: string; entries?: unknown },
 chrome.tabs.onRemoved.addListener((tabId) => {
   void forgetTab(tabId);
   void forgetTabLogs(tabId);
+  // The tab's side panel closed with it, so its bug in progress can't be reached any more.
+  void chrome.storage.session.remove(sessionKey(tabId)).catch(() => undefined);
 });
 
 // ---------- long-running ports ----------
@@ -602,19 +610,20 @@ chrome.runtime.onMessage.addListener((msg: RecEvent, sender) => {
         }
         break;
       case 'saved': {
-        const winId =
-          st?.targetWindowId ?? (await chrome.tabs.get(msg.tabId).catch(() => undefined))?.windowId;
-        if (winId === undefined) {
+        // The recording goes into the bug in progress of the tab it was started from.
+        const tabId = st?.tabId ?? msg.tabId;
+        const tab = await chrome.tabs.get(tabId).catch(() => undefined);
+        if (!tab) {
           await endRecording();
           break;
         }
-        const key = sessionKey(winId);
+        const key = sessionKey(tabId);
         const draft = await getItem<SessionDraft>('session', key);
         if (draft?.recording && draft.recording.blobKey !== msg.meta.blobKey)
           await deleteBlob(draft.recording.blobKey).catch(() => undefined);
         const base: SessionDraft = draft ?? {
-          tabId: msg.tabId,
-          windowId: winId,
+          tabId,
+          windowId: tab.windowId,
           stage: 'capture',
           testerNote: '',
           jira: { customFields: {} },
@@ -651,13 +660,21 @@ chrome.windows.onRemoved.addListener((windowId) => {
   })();
 });
 
+// Tab the running recording belongs to, kept in memory so the stop shortcut can reopen its panel without an await.
+let recTabId: number | undefined;
+void getItem<RecState>('session', REC_STATE_KEY).then((s) => (recTabId ??= s?.tabId));
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'session' && REC_STATE_KEY in changes)
+    recTabId = (changes[REC_STATE_KEY]!.newValue as RecState | undefined)?.tabId;
+});
+
 // Keyboard shortcut to stop a recording while the panel is hidden. A shortcut counts as a user gesture, so the side
 // panel can be reopened right away (chrome.sidePanel.open must be called synchronously, before any await).
-chrome.commands.onCommand.addListener((command, tab) => {
+chrome.commands.onCommand.addListener((command) => {
   if (command !== 'stop-recording') return;
   const opened =
-    tab?.windowId !== undefined
-      ? chrome.sidePanel.open({ windowId: tab.windowId }).then(
+    recTabId !== undefined
+      ? openPanelForTab(recTabId).then(
           () => true,
           () => false,
         )

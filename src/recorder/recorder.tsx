@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import '../sidepanel/index.css';
 import { Icon, Spinner } from '../sidepanel/components/Icon';
 import { putBlob } from '@/shared/blobStore';
+import { openPanelForTab } from '@/shared/panel';
 import { parseRecorderUrl, type RecEvent, type RecorderCommand } from '@/shared/recording';
 import { chooseSource, RecorderError, StreamRecorder } from '../sidepanel/recording/recorder';
 import {
@@ -28,27 +29,16 @@ function Recorder() {
   const [error, setError] = useState('');
   const [now, setNow] = useState(Date.now());
   const rec = useRef<StreamRecorder | null>(null);
-  /** Browser window of the tab being reported — where the side panel reopens after recording. */
-  const targetWindow = useRef<number | undefined>(undefined);
   const panelOpened = useRef(false);
   const stopping = useRef(false);
   const [openFailed, setOpenFailed] = useState(false);
 
-  useEffect(() => {
-    void chrome.tabs
-      .get(opts.tabId)
-      .then((t) => (targetWindow.current = t.windowId))
-      .catch(() => undefined);
-  }, []);
-
   /**
-   * Reopen R.Bug Assist's side panel. Chrome only allows this during a user gesture (a click or a shortcut), so call it
-   * synchronously from the click handler — never after an await.
+   * Reopen R.Bug Assist's side panel on the tab being reported. Chrome only allows this during a user gesture (a click
+   * or a shortcut), so call it synchronously from the click handler — never after an await.
    */
   const openPanel = (): Promise<boolean> => {
-    const windowId = targetWindow.current;
-    if (windowId === undefined) return Promise.resolve(false);
-    return chrome.sidePanel.open({ windowId }).then(
+    return openPanelForTab(opts.tabId).then(
       () => (panelOpened.current = true),
       () => false,
     );

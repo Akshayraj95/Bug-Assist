@@ -60,11 +60,15 @@ export const DEFAULT_SECTIONS = [
 ];
 
 /**
- * The bug in progress belongs to the browser window (the side panel is per window), so switching tabs keeps the
- * screenshots, recording and note: `draft:w<windowId>`. Before 0.9.3 drafts were per tab (`draft:<tabId>`).
+ * The side panel is opened per tab, and the bug in progress (screenshots, recording, note) belongs to that tab:
+ * `draft:t<tabId>`. Older versions kept one per window (`draft:w<windowId>`, 0.9.3+) or per tab (`draft:<tabId>`).
  */
-export const draftKey = (windowId: number) => `${STORAGE_KEYS.sessionDraftPrefix}w${windowId}`;
+export const draftKey = (tabId: number) => `${STORAGE_KEYS.sessionDraftPrefix}t${tabId}`;
+export const windowDraftKey = (windowId: number) => `${STORAGE_KEYS.sessionDraftPrefix}w${windowId}`;
 export const legacyDraftKey = (tabId: number) => `${STORAGE_KEYS.sessionDraftPrefix}${tabId}`;
+
+/** Side panel page bound to one tab (`?tabId=` pins the panel to it). */
+export const sidePanelPath = (tabId: number) => `src/sidepanel/index.html?tabId=${tabId}`;
 
 /** Every issue R.Bug Assist creates carries this label, so the Issues tab can list them. */
 export const TRACKING_LABEL = 'rbug-assist';

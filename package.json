@@ -1,6 +1,6 @@
 {
   "name": "bug-assist",
-  "version": "0.12.3",
+  "version": "0.13.0",
   "private": true,
   "type": "module",
   "description": "R.Bug Assist \u2014 a Chrome extension (MV3) that turns a defect seen in the browser into a complete, AI-drafted Jira bug in under 60 seconds.",

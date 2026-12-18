@@ -19,6 +19,8 @@ export default defineConfig(({ mode }) => ({
         contentMain: resolve(__dirname, 'src/content/main-world.ts'),
         // Opened in a tab once to grant microphone access (permission prompts cannot show in a side panel).
         micPermission: resolve(__dirname, 'src/permission/mic.html'),
+        // Side panel, enabled per tab at runtime (not in the manifest, so it doesn't show on every tab).
+        sidepanel: resolve(__dirname, 'src/sidepanel/index.html'),
         // Recorder window that owns the MediaRecorder while the side panel is hidden.
         recorder: resolve(__dirname, 'src/recorder/recorder.html'),
       },

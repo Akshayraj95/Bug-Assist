@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13.0 — Panel per tab, one-click Jira sign-in
+
+- **Side panel per tab**: clicking the R.Bug Assist icon (or Alt+Shift+B) opens the panel only on that tab. Other
+  tabs no longer show it, and it comes back when you return to the tab. Each tab keeps its own bug in progress
+  (screenshots, recording, note); closing the tab discards it. A bug in progress from 0.12 moves to the tab it was
+  on. After a recording, the panel reopens on the tab the recording was started from.
+- **Sign in with Atlassian** uses the team's sign-in service by default — no address to enter. *Use a different
+  sign-in service* shows the field for anyone who needs another one; an address saved earlier is kept.
+- **Token service on Cloudflare Workers** (`server/oauth-token-service/worker.mjs`): the same endpoints as the Node
+  service, without cold starts. The sign-in hand-off is sealed (AES-256-GCM) into the redirect instead of held in
+  memory, so nothing is stored. See the service's README for deploying with `wrangler`.
+
 ## 0.12.3 — Media in Jira, Copy link
 
 - **Screenshots and the recording in Jira** are embedded with their real size (width *and* height, at most 1000px

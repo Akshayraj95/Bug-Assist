@@ -32,9 +32,10 @@ export default function App() {
     void Promise.all([s.refreshSettings(), s.refreshProfiles(), s.refreshSecrets(), s.refreshRecent()]).catch(
       () => undefined,
     );
+    // `?tabId=` binds the panel to its tab: the side panel is opened per tab (see openPanelForTab), and the E2E suite
+    // opens the panel as a page with it.
+    const pinned = Number(new URLSearchParams(location.search).get('tabId'));
     const loadActive = async () => {
-      // `?tabId=` binds the panel to a specific tab when opened as a page (used by the E2E suite).
-      const pinned = Number(new URLSearchParams(location.search).get('tabId'));
       if (pinned) {
         const t = await chrome.tabs.get(pinned);
         return useStore.getState().setTab(pinned, t.windowId, t.url ?? '');
@@ -56,19 +57,20 @@ export default function App() {
       if (tab?.id !== undefined) await useStore.getState().setTab(tab.id, tab.windowId, tab.url ?? '');
     };
     void loadActive();
-    // The service worker writes a finished recording into this window's draft (the panel may have been closed).
+    // The service worker writes a finished recording into this tab's draft (the panel may have been closed).
     const onStorage = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
       if (area !== 'session') return;
       const st = useStore.getState();
-      if (st.windowId === null || !st.session) return;
-      const ch = changes[draftKey(st.windowId)];
+      if (st.tabId === null || !st.session) return;
+      const ch = changes[draftKey(st.tabId)];
       const next = (ch?.newValue as SessionDraft | undefined)?.recording;
       if (ch && next?.blobKey !== st.session.recording?.blobKey && next)
         useStore.setState({ session: { ...st.session, recording: next } });
     };
     chrome.storage.onChanged.addListener(onStorage);
     const onActivated = (info: { tabId: number; windowId: number }) => {
-      // Follow tab switches in this panel's own window only; the bug in progress stays with the window.
+      // A panel bound to its tab stays there. (Without `?tabId=`, follow tab switches in this panel's own window.)
+      if (pinned) return;
       const st = useStore.getState();
       if (st.windowId !== null && info.windowId !== st.windowId) return;
       if (st.recordingActive) return; // don't interrupt a recording
@@ -83,8 +85,7 @@ export default function App() {
     };
     // The tab the panel is on was closed (e.g. the recorder window): move to the window's active tab.
     const onRemoved = (tabId: number) => {
-      if (tabId === useStore.getState().tabId && !new URLSearchParams(location.search).get('tabId'))
-        void loadActive();
+      if (tabId === useStore.getState().tabId && !pinned) void loadActive();
     };
     chrome.tabs.onActivated.addListener(onActivated);
     chrome.tabs.onRemoved.addListener(onRemoved);

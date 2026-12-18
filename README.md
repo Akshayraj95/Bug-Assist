@@ -220,7 +220,8 @@ Also included early because they were cheap: console/network buffering (FR-4/5 p
   typescript-eslint 8.74 clear every `npm audit` / `pnpm audit` advisory (all were in build/test tooling, none in the
   shipped extension).
 - **Zod 4** instead of 3: `pnpm audit` flagged a high-severity advisory in Zod < 4.6.6 (SEC-9 requires a clean audit).
-- `?tabId=` on the panel URL binds it to a tab; only the E2E suite uses this.
+- The side panel opens **per tab** (0.13): it is enabled for the tab whose icon was clicked and `?tabId=` on its URL
+  binds it to that tab. Each tab keeps its own bug in progress. The E2E suite opens the panel as a page with `?tabId=`.
 - Open questions in the PRD (Cloud vs DC, public LLM allowed, mandatory custom fields, link type, language) are
   handled by the PRD's stated assumptions and per-profile settings.
 
