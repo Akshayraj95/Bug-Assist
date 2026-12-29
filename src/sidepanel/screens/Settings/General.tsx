@@ -4,10 +4,11 @@ import { useStore } from '../../store';
 import { BridgeError, ensureOrigins, errorMessage, originsForSettings, send } from '../../bridge';
 import { SelectField, TextField } from '../../components/Fields';
 import { Icon } from '../../components/Icon';
-import { DEFAULT_MODELS } from '@/shared/constants';
+import { DEFAULT_MODELS, isModernClaude } from '@/shared/constants';
 import { defaultSettings } from '@/shared/defaults';
 import type { LlmProvider, Settings } from '@/shared/types';
 import { JiraConnector } from './JiraConnector';
+import { ModelPicker } from './ModelPicker';
 
 export type Status = { kind: 'ok' | 'err' | 'info'; text: string } | null;
 
@@ -159,20 +160,38 @@ export default function General({ part = 'connectors' }: { part?: 'connectors' |
           </div>
           {s.aiEnabled && (
             <>
-              <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
+              <div
+                className={
+                  s.llm.provider === 'azure-openai' ? 'grid grid-cols-1 gap-3 min-[360px]:grid-cols-2' : undefined
+                }
+              >
                 <SelectField
                   label="Provider"
                   value={s.llm.provider}
                   options={providers}
                   onChange={(v) => setLlm({ provider: v, model: DEFAULT_MODELS[v] ?? s.llm.model })}
                 />
-                <TextField
-                  label="Model"
-                  value={s.llm.model}
+                {s.llm.provider === 'azure-openai' && (
+                  <ModelPicker
+                    provider={s.llm.provider}
+                    model={s.llm.model}
+                    onChange={(v) => setLlm({ model: v })}
+                    apiKey={llmKey}
+                    hasSavedKey={!!secrets?.hasLlmKey && !locked}
+                    error={errors['llm.model']}
+                  />
+                )}
+              </div>
+              {s.llm.provider !== 'azure-openai' && (
+                <ModelPicker
+                  provider={s.llm.provider}
+                  model={s.llm.model}
                   onChange={(v) => setLlm({ model: v })}
+                  apiKey={llmKey}
+                  hasSavedKey={!!secrets?.hasLlmKey && !locked}
                   error={errors['llm.model']}
                 />
-              </div>
+              )}
               {s.llm.provider === 'azure-openai' && (
                 <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
                   <TextField
@@ -202,6 +221,11 @@ export default function General({ part = 'connectors' }: { part?: 'connectors' |
                   value={String(s.llm.temperature)}
                   onChange={(v) => setLlm({ temperature: Number(v) })}
                   error={errors['llm.temperature']}
+                  hint={
+                    s.llm.provider === 'anthropic' && isModernClaude(s.llm.model)
+                      ? 'Not used by this Claude model.'
+                      : undefined
+                  }
                 />
                 <TextField
                   label="Timeout (s)"

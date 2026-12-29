@@ -16,6 +16,7 @@ import type {
   MetricEvent,
   PageContext,
   RecentUsage,
+  LlmProvider,
   Settings,
   SubmitResult,
   SubmitStepName,
@@ -133,6 +134,8 @@ export interface RequestMap {
     res: { ok: boolean; error?: string; displayName?: string };
   };
   SETTINGS_TEST_LLM: { req: { settings?: Settings; apiKey?: string }; res: { ok: boolean; error?: string } };
+  /** Models the AI provider offers to this key (typed key, or the saved one). */
+  LLM_MODELS: { req: { provider: LlmProvider; apiKey?: string }; res: { models: { id: string; label: string }[] } };
   /** Jira OAuth (Sign in with Atlassian) through the team's token service. */
   JIRA_OAUTH_CONNECT: {
     /** passphrase: first-time setup only (encrypts the tokens). */

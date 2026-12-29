@@ -197,3 +197,53 @@ describe('generic structured completion', () => {
     expect(b.max_completion_tokens).toBe(4000);
   });
 });
+
+describe('newer Claude models (Sonnet 5.6 and later)', () => {
+  it('tells modern from older model ids', async () => {
+    const { isModernClaude } = await import('@/shared/constants');
+    for (const m of [
+      'claude-sonnet-5-6',
+      'claude-opus-5',
+      'claude-haiku-5-5',
+      'claude-opus-4-7',
+      'claude-fable-5-2',
+    ])
+      expect(isModernClaude(m)).toBe(true);
+    for (const m of ['claude-sonnet-4-6', 'claude-haiku-4-5-20251001', 'claude-sonnet-4-5', 'gpt-4o', 'm'])
+      expect(isModernClaude(m)).toBe(false);
+  });
+  it('drops temperature and forced tool use, adds thinking budget and low effort', () => {
+    const b = buildAnthropicBody(req, settings('anthropic', 'claude-sonnet-5-6')) as Record<string, unknown>;
+    expect(b.temperature).toBeUndefined();
+    expect(b.tool_choice).toEqual({ type: 'auto' });
+    expect(b.output_config).toEqual({ effort: 'low' });
+    expect(b.max_tokens).toBeGreaterThan(10000);
+    expect(String(b.system)).toContain('submit_bug_draft');
+  });
+  it('reads the tool call after thinking blocks, or the last text block', async () => {
+    server.use(
+      http.post('https://api.anthropic.com/v1/messages', () =>
+        HttpResponse.json({
+          content: [
+            { type: 'thinking', thinking: '…' },
+            { type: 'text', text: 'Here it is.' },
+            { type: 'tool_use', name: 'submit_bug_draft', input: validDraft },
+          ],
+        }),
+      ),
+    );
+    const ctx = { settings: settings('anthropic', 'claude-sonnet-5-6'), secrets: { llmApiKey: 'ak' } };
+    expect(JSON.parse((await anthropicAdapter.draftBug(req, sig(), ctx)).text)).toEqual(validDraft);
+    server.use(
+      http.post('https://api.anthropic.com/v1/messages', () =>
+        HttpResponse.json({
+          content: [
+            { type: 'thinking', thinking: '…' },
+            { type: 'text', text: '{"a":1}' },
+          ],
+        }),
+      ),
+    );
+    expect((await anthropicAdapter.draftBug(req, sig(), ctx)).text).toBe('{"a":1}');
+  });
+});

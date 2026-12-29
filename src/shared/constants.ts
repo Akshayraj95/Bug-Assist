@@ -40,12 +40,39 @@ export const LLM_HOSTS: Record<string, string> = {
 
 export const DEFAULT_MODELS: Record<string, string> = {
   openai: 'gpt-4o',
-  anthropic: 'claude-sonnet-4-5',
+  anthropic: 'claude-sonnet-5-6',
   'azure-openai': 'gpt-4o',
   gemini: 'gemini-2.5-flash',
 };
 
 export const ANTHROPIC_VERSION = '2023-06-01';
+
+/** Anthropic model ids that have been retired; saved settings using one move to the current default. */
+export const RETIRED_ANTHROPIC_MODELS = [
+  'claude-sonnet-4-5',
+  'claude-sonnet-4-5-20250929',
+  'claude-sonnet-4-20250514',
+  'claude-sonnet-4-0',
+  'claude-opus-4-20250514',
+  'claude-opus-4-1-20250805',
+  'claude-3-7-sonnet-20250219',
+  'claude-3-7-sonnet-latest',
+  'claude-3-5-sonnet-latest',
+  'claude-3-5-haiku-20241022',
+  'claude-3-haiku-20240307',
+];
+
+/**
+ * Newer Claude models (generation 5+, and Opus 4.7/4.8) always think, reject `temperature`/`top_p`/`top_k`, and
+ * reject forced tool use (`tool_choice` "tool"/"any"). Older ids keep the original request shape.
+ */
+export function isModernClaude(model: string): boolean {
+  const m = /claude-(?:opus|sonnet|haiku|fable|mythos)-(\d+)(?:-(\d+))?/.exec(model.trim().toLowerCase());
+  if (!m) return false;
+  const major = Number(m[1]);
+  const minor = m[2] && m[2].length <= 2 ? Number(m[2]) : 0;
+  return major >= 5 || (major === 4 && minor >= 7);
+}
 
 export const PRIORITIES = ['Highest', 'High', 'Medium', 'Low', 'Lowest'] as const;
 

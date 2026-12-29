@@ -1,5 +1,5 @@
 // Anthropic Messages adapter: base64 image block + forced tool use for JSON enforcement.
-import { ANTHROPIC_VERSION, LIMITS } from '@/shared/constants';
+import { ANTHROPIC_VERSION, isModernClaude, LIMITS } from '@/shared/constants';
 import type { DraftRequest, Secrets, Settings } from '@/shared/types';
 import {
   httpError,
@@ -57,16 +57,34 @@ export function buildAnthropicStructuredBody(
     });
   }
   const tool = `submit_${req.schemaName}`;
+  const tools = [{ name: tool, description: req.description, input_schema: req.schema }];
+  const maxTokens = req.maxTokens ?? LIMITS.maxOutputTokens;
+  if (isModernClaude(settings.llm.model)) {
+    // Thinking is always on and counts toward max_tokens; sampling parameters and forced tool use return 400.
+    // Effort "low" keeps drafts quick; the model is told to answer through the tool (text JSON is accepted too).
+    return {
+      model: settings.llm.model,
+      max_tokens: maxTokens + MODERN_THINKING_TOKENS,
+      system: `${req.system}\n\nAlways answer by calling the ${tool} tool exactly once, with the complete result.`,
+      tools,
+      tool_choice: { type: 'auto' },
+      output_config: { effort: 'low' },
+      messages,
+    };
+  }
   return {
     model: settings.llm.model,
-    max_tokens: req.maxTokens ?? LIMITS.maxOutputTokens,
+    max_tokens: maxTokens,
     temperature: settings.llm.temperature,
     system: req.system,
-    tools: [{ name: tool, description: req.description, input_schema: req.schema }],
+    tools,
     tool_choice: { type: 'tool', name: tool },
     messages,
   };
 }
+
+/** Extra output budget for the model's thinking on newer Claude models (stays under the non-streaming limit). */
+export const MODERN_THINKING_TOKENS = 12000;
 
 export const anthropicAdapter: LlmAdapter = {
   id: 'anthropic',
@@ -79,7 +97,7 @@ export const anthropicAdapter: LlmAdapter = {
         headers: headers(key),
         body: JSON.stringify({
           model: settings.llm.model,
-          max_tokens: 5,
+          max_tokens: isModernClaude(settings.llm.model) ? 256 : 5,
           messages: [{ role: 'user', content: 'ping' }],
         }),
       });
@@ -102,17 +120,18 @@ export const anthropicAdapter: LlmAdapter = {
     });
     if (!res.ok) throw await httpError('Anthropic', res);
     const json = (await res.json()) as {
-      content?: ({ type: 'tool_use'; name: string; input: unknown } | { type: 'text'; text: string })[];
+      content?: { type: string; name?: string; input?: unknown; text?: string }[];
+      stop_reason?: string;
       usage?: { input_tokens?: number; output_tokens?: number };
     };
-    const tool = json.content?.find((c) => c.type === 'tool_use');
-    const text =
-      tool && 'input' in tool
-        ? JSON.stringify(tool.input)
-        : (json.content
-            ?.filter((c) => c.type === 'text')
-            .map((c) => ('text' in c ? c.text : ''))
-            .join('') ?? '');
+    // Newer models may start with thinking blocks: take the tool call, else the last text block.
+    const tool = json.content?.find((c) => c.type === 'tool_use' && c.input !== undefined);
+    const texts = (json.content ?? []).filter((c) => c.type === 'text' && c.text?.trim());
+    const text = tool ? JSON.stringify(tool.input) : (texts[texts.length - 1]?.text ?? '');
+    if (!text && json.stop_reason === 'max_tokens')
+      throw new Error(
+        'Anthropic stopped before answering (output limit reached). Try again, or raise the timeout.',
+      );
     return { text, usage: { input: json.usage?.input_tokens, output: json.usage?.output_tokens } };
   },
 };

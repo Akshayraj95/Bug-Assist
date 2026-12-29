@@ -23,7 +23,7 @@ type Ann = { type: string; x: number; y: number; text?: string };
 const shapes = async (p: Page, tabId: number): Promise<Ann[]> => {
   await p.waitForTimeout(450); // session autosave debounce
   return p.evaluate(async (id) => {
-    const k = `draft:w${(await chrome.tabs.get(id)).windowId}`;
+    const k = `draft:t${id}`;
     return JSON.parse(
       ((await chrome.storage.session.get(k))[k] as { screenshots?: { annotationsJson: string }[] })
         .screenshots?.[0]?.annotationsJson ?? '[]',
@@ -149,7 +149,7 @@ test('several screenshots, each annotated separately, all attached to the Jira b
   const stored = async () => {
     await panel.waitForTimeout(450);
     return panel.evaluate(async (id) => {
-      const k = `draft:w${(await chrome.tabs.get(id)).windowId}`;
+      const k = `draft:t${id}`;
       return ((await chrome.storage.session.get(k))[k] as { screenshots: { annotationsJson: string }[] })
         .screenshots;
     }, tabId);
@@ -202,7 +202,7 @@ test('a box dragged up and to the left is visible while drawing', async ({ conte
   await panel.mouse.up();
   await panel.waitForTimeout(450);
   const saved = await panel.evaluate(async (id) => {
-    const k = `draft:w${(await chrome.tabs.get(id)).windowId}`;
+    const k = `draft:t${id}`;
     return JSON.parse(
       ((await chrome.storage.session.get(k))[k] as { screenshots: { annotationsJson: string }[] })
         .screenshots[0]!.annotationsJson,
@@ -213,7 +213,7 @@ test('a box dragged up and to the left is visible while drawing', async ({ conte
   expect(saved[0].h).toBeGreaterThan(0);
 });
 
-test('switching tabs keeps the bug in progress; a capture on the new tab is added to it', async ({
+test('the panel belongs to its tab: switching tabs keeps its own bug in progress', async ({
   context,
   extId,
   demoUrl,
@@ -223,31 +223,29 @@ test('switching tabs keeps the bug in progress; a capture on the new tab is adde
   await expect(panel.getByRole('application', { name: /annotation canvas/i })).toBeVisible();
   await panel.getByLabel('What went wrong?').fill('qty wrong');
 
-  // Open and switch to another tab in the same window.
+  // Open and switch to another tab in the same window: the panel stays bound to its own tab.
   const demoTab = (await sw.evaluate(
     async (u) => (await chrome.tabs.query({})).find((t) => t.url === u)!,
     demoUrl,
   )) as chrome.tabs.Tab;
-  const other = `${demoUrl}?other=1`;
-  await sw.evaluate(
+  const otherTab = (await sw.evaluate(
     async ([w, u]) => chrome.tabs.create({ windowId: w as number, url: u as string, active: true }),
-    [demoTab.windowId, other],
-  );
-  await expect(panel.getByText("You're on a different page from the last capture")).toBeVisible({
-    timeout: 10000,
-  });
-  // Nothing was lost.
+    [demoTab.windowId, `${demoUrl}?other=1`],
+  )) as chrome.tabs.Tab;
+  await panel.waitForTimeout(800);
   await expect(panel.getByRole('application', { name: /annotation canvas/i })).toBeVisible();
   await expect(panel.getByLabel('What went wrong?')).toHaveValue('qty wrong');
+  // The other tab has no bug in progress of its own.
+  expect(
+    await sw.evaluate(
+      async (id) => (await chrome.storage.session.get(`draft:t${id}`))[`draft:t${id}`],
+      otherTab.id!,
+    ),
+  ).toBeUndefined();
 
-  // A capture here is added next to the first one.
-  await panel.getByRole('button', { name: 'Add screenshot' }).click();
-  await expect(panel.getByRole('heading', { name: 'Screenshots (2)' })).toBeVisible();
-
-  // Back to the first tab: still the same bug.
+  // Back to the first tab, and after a reload: still the same bug.
   await sw.evaluate(async (id) => chrome.tabs.update(id, { active: true }), demoTab.id!);
-  await expect(panel.getByRole('heading', { name: 'Screenshots (2)' })).toBeVisible();
   await panel.reload();
-  await expect(panel.getByRole('heading', { name: 'Screenshots (2)' })).toBeVisible();
+  await expect(panel.getByRole('application', { name: /annotation canvas/i })).toBeVisible();
   await expect(panel.getByLabel('What went wrong?')).toHaveValue('qty wrong');
 });

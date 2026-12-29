@@ -58,6 +58,12 @@ describe('settings & cache', () => {
     await saveSettings(s);
     expect((await getSettings()).jira.siteUrl).toBe('https://acme.atlassian.net');
   });
+  it('moves a retired Anthropic model to the current default', async () => {
+    const s = defaultSettings();
+    s.llm = { ...s.llm, provider: 'anthropic', model: 'claude-sonnet-4-5' };
+    await saveSettings(s);
+    expect((await getSettings()).llm.model).toBe('claude-sonnet-5-6');
+  });
   it('requires Azure endpoint', async () => {
     const s = defaultSettings();
     s.llm.provider = 'azure-openai';

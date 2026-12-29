@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.13.2 — Model dropdown
+
+- **Settings → Connectors → AI provider**: *Model* is now a dropdown of the models your API key can use, loaded
+  from the provider (Anthropic and OpenAI `GET /v1/models`; OpenAI's list is narrowed to chat/reasoning models).
+  With a saved key it loads by itself; with a new key, click *Load available models*. *Other model ID…* still lets
+  you type any model. Azure OpenAI keeps the free-text field (it uses deployment names).
+
+## 0.13.1 — Newer Claude models
+
+- Anthropic retired `claude-sonnet-4-5` on 30 Nov 2026 (HTTP 404 "model … was not found"). The default is now
+  **`claude-sonnet-5-6`**, and saved settings still on a retired model move to it automatically.
+- Requests to newer Claude models (generation 5+, Opus 4.7/4.8) follow their API rules: no `temperature`, no forced
+  tool use (`tool_choice: auto` with an instruction to use the tool), a larger output budget because thinking counts
+  toward it, and `effort: low` to keep drafts quick. Thinking blocks in the reply are skipped. Older models keep the
+  previous request shape. The Temperature field notes when the chosen Claude model doesn't use it.
+
 ## 0.13.0 — Panel per tab, one-click Jira sign-in
 
 - **Side panel per tab**: clicking the R.Bug Assist icon (or Alt+Shift+B) opens the panel only on that tab. Other

@@ -1,4 +1,4 @@
-import { STORAGE_KEYS } from '@/shared/constants';
+import { DEFAULT_MODELS, RETIRED_ANTHROPIC_MODELS, STORAGE_KEYS } from '@/shared/constants';
 import { defaultSettings } from '@/shared/defaults';
 import { SettingsSchema } from '@/shared/schemas';
 import { ValidationError } from '@/shared/errors';
@@ -9,10 +9,13 @@ export async function getSettings(): Promise<Settings> {
   const stored = await getItem<Partial<Settings>>('local', STORAGE_KEYS.settings);
   const d = defaultSettings();
   if (!stored) return d;
+  const llm = { ...d.llm, ...stored.llm };
+  if (llm.provider === 'anthropic' && RETIRED_ANTHROPIC_MODELS.includes(llm.model.trim()))
+    llm.model = DEFAULT_MODELS.anthropic!; // the old default was retired by Anthropic
   return {
     ...d,
     ...stored,
-    llm: { ...d.llm, ...stored.llm },
+    llm,
     jira: { ...d.jira, ...stored.jira },
     stepCapture: { ...d.stepCapture, ...stored.stepCapture },
   };

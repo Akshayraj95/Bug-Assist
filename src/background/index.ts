@@ -18,6 +18,7 @@ import { runDraft } from './llm/draft';
 import { runProfileDraft } from './llm/profile';
 import { base64ByteLength, dataUrlToBase64 } from '@/shared/util';
 import { getAdapter } from './llm/adapter';
+import { listModels } from './llm/models';
 import { registerAllAdapters } from './llm';
 import { findDuplicates, searchStories } from './jira/api';
 import { authFrom, basicHeader } from './jira/client';
@@ -295,6 +296,10 @@ const handlers: Handlers = {
         ...(s.jira.authMode === 'oauth' ? { siteUrl: '' } : {}),
       },
     });
+  },
+  LLM_MODELS: async (m) => {
+    const key = m.apiKey || (await secrets.getSecrets()).llmApiKey || '';
+    return { models: await listModels(m.provider, key, AbortSignal.timeout(15000)) };
   },
   SETTINGS_TEST_LLM: async (m) => {
     const s = m.settings ? normalizeSettings(m.settings) : await getSettings();

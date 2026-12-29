@@ -90,7 +90,7 @@ test('recorder window: real picker, tab recording, then hidden-panel pause/stop 
     await expect(p2.getByText('Attached', { exact: true })).toBeVisible();
     await expect.poll(() => sw.evaluate(() => chrome.action.getBadgeText({}))).toBe('');
     const draft = await sw.evaluate(async (id) => {
-      const k = `draft:w${(await chrome.tabs.get(id)).windowId}`;
+      const k = `draft:t${id}`;
       return (await chrome.storage.session.get(k))[k] as { recording?: { size: number; durationMs: number } };
     }, tabId);
     expect(draft.recording!.size).toBeGreaterThan(0);

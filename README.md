@@ -26,7 +26,8 @@ profile.
      access, and pick the Jira site if you have several. No API token; access refreshes automatically.
    - **API token**: site URL (`https://<org>.atlassian.net`), your Atlassian email, and an API token from
      <https://id.atlassian.com/manage-profile/security/api-tokens>.
-2. **AI provider**: choose OpenAI or Anthropic, set the model (defaults: `gpt-4o`, `claude-sonnet-4-5`) and paste your API key.
+2. **AI provider**: choose OpenAI or Anthropic, paste your API key, then pick the model from the *Model* dropdown
+   (*Load available models* lists the models your key can use; defaults: `gpt-4o`, `claude-sonnet-5-6`).
    Untick *AI drafting enabled* to use the extension in manual mode only.
 3. Choose a **passphrase** (8+ characters). Keys are encrypted with AES-GCM using a PBKDF2-derived key (310,000 iterations).
 4. Click **Save settings**. Chrome asks for access to your Jira site and the AI host — click **Allow**.
